@@ -1,4 +1,4 @@
-import Dashboard from './dashboard';
+import SeasonPortal from './season-portal';
 import {canManageTournament} from './permissions';
 export const dynamic='force-dynamic';
-export default async function Page(){return <Dashboard canEdit={await canManageTournament()}/>}
+export default async function Page(){return <SeasonPortal canEdit={await canManageTournament()}/>}

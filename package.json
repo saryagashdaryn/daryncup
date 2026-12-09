@@ -13,7 +13,8 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
     "deploy": "node scripts/deploy-cloudflare.mjs",
-    "test:cloudflare": "node scripts/test-cloudflare.mjs"
+    "test:cloudflare": "node scripts/test-cloudflare.mjs",
+    "test:registrations": "node scripts/test-registrations.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -71,3 +72,4 @@
   },
   "packageManager": "pnpm@11.25.0"
 }
+
