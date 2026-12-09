@@ -16,7 +16,7 @@ const source=readFileSync('worker/registrations.ts','utf8').replace("'../lib/adm
 const {handleRegistrations,parseRegistration}=await import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
 const secret='test-only-organizer-password-45';
 const env={DB,ADMIN_PASSWORD:secret};
-const base={name:'Аманжол Дастан',grade:9,classSuffix:'ә',team:'Жаңа команда'};
+const base={name:'Аманжол Дастан',grade:9,classSuffix:'ә'};
 const req=(value=base,origin='https://cup.example',ip='192.0.2.8')=>new Request('https://cup.example/api/registrations',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':ip},body:JSON.stringify(value)});
 assert.equal(await handleRegistrations(new Request('https://cup.example/api/state'),env),null);
 for(const grade of [6,11,0,7.5,'7',null])assert.equal((await handleRegistrations(req({...base,grade}),env)).status,400);
@@ -29,7 +29,7 @@ assert.equal((await handleRegistrations(req({...base,name:'x'.repeat(5000)}),env
 assert.equal((await handleRegistrations(req(),env)).status,201);
 // Duplicate normalization also spans requests without any visitor account/cookie.
 assert.equal((await handleRegistrations(req({...base,name:'  АМАНЖОЛ   ДАСТАН  ',classSuffix:'Ә'}),env)).status,409);
-const saved=sql.prepare('SELECT * FROM registrations').get();assert.equal(saved.class_suffix,'Ә');assert.equal(saved.grade,9);
+const saved=sql.prepare('SELECT * FROM registrations').get();assert.equal(saved.class_suffix,'Ә');assert.equal(saved.grade,9);assert.equal(saved.team,'');
 let response=await handleRegistrations(new Request('https://cup.example/api/registrations'),env);
 const publicData=await response.json();assert.deepEqual(publicData.counts,[{grade:9,count:1}]);assert.equal('registrations' in publicData,false);assert.ok(!JSON.stringify(publicData).includes(base.name));
 response=await handleRegistrations(new Request('https://cup.example/api/registrations',{headers:{cookie:'__Host-daryn-admin=tampered'}}),env);assert.equal('registrations' in await response.json(),false);

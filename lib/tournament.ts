@@ -8,7 +8,7 @@ export type Transfer={player:string,from:string,to:string,price:number,consent:b
 export type Auction={basePrices:Record<string,number>,bids:Record<string,Bid>,transfers:Transfer[]};
 export type Data={teams:Team[],players:Player[],rounds:Round[],demo:boolean,format?:string,archivedRounds?:Round[],playoffs?:Record<string,Knockout>,auction?:Auction};
 export const done=(m:Match)=>m.sa!==''&&m.sb!=='';
-export function normalizeTournament(input:Data):Data{const d=structuredClone(input);if(d.rounds.length>7){d.archivedRounds=[...(d.archivedRounds||[]),...d.rounds.slice(7)];d.rounds=d.rounds.slice(0,7)}if(d.format!=='seven-round-playoffs-v1'){if(d.rounds[6])d.rounds[6].date='2026-11-05';d.format='seven-round-playoffs-v1'}return d;}
+export function normalizeTournament(input:Data):Data{const d=structuredClone(input);if(d.rounds.length>7){d.archivedRounds=[...(d.archivedRounds||[]),...d.rounds.slice(7)];d.rounds=d.rounds.slice(0,7)}if(d.format!=='seven-round-playoffs-v1'){if(d.rounds[6])d.rounds[6].date='2026-11-05';d.format='seven-round-playoffs-v1'}if(d.auction){const convert=(pid:string,n:number)=>{if(n>=1000000)return n;const g=leagueGoals(d,pid),old=g===0?1000:g<=2?2000:g<=4?3000:g<=6?4000:5000;return Math.max(1000000,startingPrice(g)+(n-old)*200)};d.auction={basePrices:Object.fromEntries(Object.entries(d.auction.basePrices).map(([pid,n])=>[pid,convert(pid,n)])),bids:Object.fromEntries(Object.entries(d.auction.bids).map(([pid,b])=>[pid,{...b,price:convert(pid,b.price)}])),transfers:d.auction.transfers.map(t=>({...t,price:convert(t.player,t.price)}))}}return d;}
 export function leagueTable(d:Data){const rows=d.teams.map(t=>({...t,p:0,w:0,draw:0,l:0,gf:0,ga:0,pts:0}));d.rounds.slice(0,7).forEach(r=>r.matches.forEach(m=>{if(!done(m))return;const a=rows.find(t=>t.id===m.a),b=rows.find(t=>t.id===m.b);if(!a||!b)return;const x=+m.sa,y=+m.sb;a.p++;b.p++;a.gf+=x;a.ga+=y;b.gf+=y;b.ga+=x;if(x>y){a.w++;b.l++;a.pts+=3}else if(x<y){b.w++;a.l++;b.pts+=3}else{a.draw++;b.draw++;a.pts++;b.pts++}}));return rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name));}
 export function leagueComplete(d:Data){return d.teams.length===8&&d.rounds.length===7&&d.rounds.every(r=>r.matches.length===4&&r.matches.every(done)&&new Set(r.matches.flatMap(m=>[m.a,m.b])).size===8);}
 export function winner(m:Knockout|undefined){if(!m||!done(m))return null;if(+m.sa!==+m.sb)return +m.sa>+m.sb?m.a:m.b;if(m.pa===''||m.pb===''||+m.pa===+m.pb)return null;return +m.pa>+m.pb?m.a:m.b;}
@@ -16,9 +16,9 @@ export function bracket(d:Data){const ready=leagueComplete(d),table=leagueTable(
 export function activePlayoffMatches(d:Data){const b=bracket(d);return [b.sf1,b.sf2,b.third,b.final].filter((m):m is Knockout=>!!m);}
 export function normalizePlayoffResults(d:Data){const b=bracket(d);const next:Record<string,Knockout>={};for(const key of ['sf1','sf2','third','final'] as const){const m=b[key],old=d.playoffs?.[key];if(m&&old?.a===m.a&&old?.b===m.b){next[key]=m;if(m.sa!==m.sb){next[key]={...m,pa:'',pb:''}}}}return {...d,playoffs:next};}
 
-export const AUCTION_BUDGET=20000,AUCTION_LIMIT=3,AUCTION_STEP=500;
+export const AUCTION_BUDGET=10000000,AUCTION_LIMIT=3,AUCTION_STEP=100000;
 export function leagueGoals(d:Data,pid:string){return (d.players.find(p=>p.id===pid)?.base||0)+d.rounds.slice(0,7).flatMap(r=>r.matches).filter(done).reduce((sum,m)=>sum+(m.goals[pid]||0),0)}
-export function startingPrice(goals:number){return goals===0?1000:goals<=2?2000:goals<=4?3000:goals<=6?4000:5000;}
+export function startingPrice(goals:number){return 1000000+Math.max(0,goals)*200000;}
 export function auctionState(d:Data):Auction{return d.auction||{basePrices:{},bids:{},transfers:[]};}
 export function playoffStarted(d:Data){return Object.values(d.playoffs||{}).some(m=>m.sa!==''||m.sb!=='');}
 export function auctionPlayers(d:Data){const ids=new Set(leagueTable(d).slice(4,8).map(t=>t.id));return d.players.filter(p=>ids.has(p.team)).map(p=>({...p,goals:leagueGoals(d,p.id),price:auctionState(d).basePrices[p.id]??startingPrice(leagueGoals(d,p.id))})).sort((a,b)=>b.goals-a.goals||a.name.localeCompare(b.name));}
@@ -29,11 +29,11 @@ export function validateAuction(d:Data,previous?:Data):string|null{
  const a=auctionState(d),ready=leagueComplete(d),table=leagueTable(d),buyers=new Set(table.slice(0,4).map(t=>t.id)),eligible=new Map(auctionPlayers(d).map(p=>[p.id,p]));
  if((Object.keys(a.bids).length||a.transfers.length)&&!ready)return '7 турдың барлық нәтижесі сақталғанша ұсыныс пен трансферді бекіту жабық.';
  if(previous&&playoffStarted(previous)&&JSON.stringify(auctionState(previous))!==JSON.stringify(a))return 'Плей-офф басталды. Трансфер аукционы жабық.';
- const validPrice=(n:number)=>Number.isInteger(n)&&n>=500&&n<=AUCTION_BUDGET&&n%AUCTION_STEP===0;
- for(const [pid,n] of Object.entries(a.basePrices))if(!d.players.some(p=>p.id===pid)||!validPrice(n))return 'Бастапқы баға 500 ₸ қадамымен 500–20 000 ₸ аралығында болуы керек.';
+ const validPrice=(n:number)=>Number.isInteger(n)&&n>=1000000&&n<=AUCTION_BUDGET&&n%AUCTION_STEP===0;
+ for(const [pid,n] of Object.entries(a.basePrices))if(!d.players.some(p=>p.id===pid)||!validPrice(n))return 'Бастапқы баға 100 000 ₸ қадамымен 1 000 000–10 000 000 ₸ аралығында болуы керек.';
  const sold=new Set<string>();for(const t of a.transfers){const p=eligible.get(t.player);if(!p||p.team!==t.from||!buyers.has(t.to)||sold.has(t.player)||!t.consent||!validPrice(t.price)||t.price<p.price)return 'Трансфер деректері жарамсыз: ойыншы, команда, баға немесе келісімді тексеріңіз.';sold.add(t.player);}
- for(const [pid,b] of Object.entries(a.bids)){const p=eligible.get(pid);if(!p||sold.has(pid)||!buyers.has(b.team)||!validPrice(b.price)||b.price<p.price)return 'Ұсынылған бағаны және сатып алушы команданы тексеріңіз.';const old=previous?.auction?.bids[pid];if(old&&(old.team!==b.team||old.price!==b.price)&&b.price<old.price+AUCTION_STEP)return 'Келесі ұсыныс кемінде 500 ₸ жоғары болуы керек.';}
+ for(const [pid,b] of Object.entries(a.bids)){const p=eligible.get(pid);if(!p||sold.has(pid)||!buyers.has(b.team)||!validPrice(b.price)||b.price<p.price)return 'Ұсынылған бағаны және сатып алушы команданы тексеріңіз.';const old=previous?.auction?.bids[pid];if(old&&(old.team!==b.team||old.price!==b.price)&&b.price<old.price+AUCTION_STEP)return 'Келесі ұсыныс кемінде 100 000 ₸ жоғары болуы керек.';}
  for(const t of a.transfers){const old=previous?.auction?.bids[t.player];if(old&&!previous?.auction?.transfers.some(v=>v.player===t.player)&&(old.team!==t.to||old.price!==t.price))return 'Трансфер соңғы ұсынысқа сәйкес болуы керек.';}
- for(const tid of buyers){const b=teamBudget(d,tid);if(b.remaining<0)return 'Команданың 20 000 виртуалды ₸ бюджеті жеткіліксіз.';if(b.count+b.pending>AUCTION_LIMIT)return 'Әр командаға ең көбі 3 жаңа ойыншы, соның ішінде белсенді ұсыныстар.';}
+ for(const tid of buyers){const b=teamBudget(d,tid);if(b.remaining<0)return 'Команданың 10 000 000 виртуалды ₸ бюджеті жеткіліксіз.';if(b.count+b.pending>AUCTION_LIMIT)return 'Әр командаға ең көбі 3 жаңа ойыншы, соның ішінде белсенді ұсыныстар.';}
  return null;
 }

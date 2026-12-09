@@ -4,14 +4,14 @@ import {useCallback,useEffect,useState,type FormEvent} from 'react';
 import {Trophy,CheckCircle2,Users,Leaf,Download,RefreshCw} from 'lucide-react';
 import Dashboard from './dashboard';
 
-type Registration={id:string,name:string,grade:number,classSuffix:string,team:string,createdAt:string};
+type Registration={id:string,name:string,grade:number,classSuffix:string,createdAt:string};
 type Summary={counts:{grade:number,count:number}[],registrations?:Registration[]};
 const grades=[7,8,9,10];
 export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
  const [season,setSeason]=useState('spring');
  const [summary,setSummary]=useState<Summary>({counts:[]});
  const [loaded,setLoaded]=useState(false),[loadError,setLoadError]=useState('');
- const [name,setName]=useState(''),[grade,setGrade]=useState(''),[classSuffix,setClassSuffix]=useState(''),[team,setTeam]=useState('');
+ const [name,setName]=useState(''),[grade,setGrade]=useState(''),[classSuffix,setClassSuffix]=useState('');
  const [sending,setSending]=useState(false),[sent,setSent]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState('all');
  useEffect(()=>{const sync=()=>setSeason(new URLSearchParams(location.search).get('season')==='autumn'?'autumn':'spring');sync();addEventListener('popstate',sync);return()=>removeEventListener('popstate',sync)},[]);
  const refresh=useCallback(async()=>{
@@ -25,13 +25,13 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
   e.preventDefault();setSending(true);setError('');
   const form=new FormData(e.currentTarget);
   try{
-   const r=await fetch('/api/registrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,grade:Number(grade),classSuffix,team,website:form.get('website')||''})});
+   const r=await fetch('/api/registrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,grade:Number(grade),classSuffix,website:form.get('website')||''})});
    const x=await r.json() as {error?:string};if(!r.ok)throw Error(x.error||'Тіркелу сәтсіз аяқталды.');setSent(true);void refresh();
   }catch(e){setError(e instanceof Error?e.message:'Байланыс үзілді. Қайта жіберіп көріңіз.')}finally{setSending(false)}
  }
  function exportCSV(){
   const cell=(v:unknown)=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';
-  const rows=[['Аты-жөні','Сыныбы','Сынып әрпі','Команда','Тіркелген уақыты'],...(summary.registrations||[]).map(r=>[r.name,r.grade,r.classSuffix,r.team,r.createdAt])];
+  const rows=[['Аты-жөні','Сыныбы','Сынып әрпі','Тіркелген уақыты'],...(summary.registrations||[]).map(r=>[r.name,r.grade,r.classSuffix,r.createdAt])];
   const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Daryn-Cup-Koktem-2027.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  const total=summary.counts.reduce((n,r)=>n+r.count,0);
@@ -54,10 +54,9 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
    <div className="spring-grid">
     <section id="registration" className="spring-form-card">
      <span className="spring-kicker">АЛАҢҒА АЛҒАШҚЫ ҚАДАМ</span><h2>Қатысушыны тіркеу</h2><p>Өзің туралы мәліметті толтыр. Өтінім ұйымдастырушыға жіберіледі.</p>
-     {sent?<div className="spring-success" role="status"><CheckCircle2 size={44}/><h3>Сәтті тіркелдіңіз!</h3><p>{name}, өтініміңіз сақталды. Көктемгі маусымның кестесі осы сайтта жарияланады.</p><button onClick={()=>{setSent(false);setName('');setGrade('');setClassSuffix('');setTeam('')}}>Тағы бір оқушыны тіркеу</button></div>:<form onSubmit={submit}>
+     {sent?<div className="spring-success" role="status"><CheckCircle2 size={44}/><h3>Сәтті тіркелдіңіз!</h3><p>{name}, өтініміңіз сақталды. Көктемгі маусымның кестесі осы сайтта жарияланады.</p><button onClick={()=>{setSent(false);setName('');setGrade('');setClassSuffix('')}}>Тағы бір оқушыны тіркеу</button></div>:<form onSubmit={submit}>
       <label htmlFor="spring-name">Оқушының аты-жөні<input id="spring-name" name="name" autoComplete="name" value={name} onChange={e=>setName(e.target.value)} required minLength={3} maxLength={100} placeholder="Тегі мен аты"/></label>
       <div className="spring-form-row"><label htmlFor="spring-grade">Сыныбы<select id="spring-grade" name="grade" value={grade} onChange={e=>setGrade(e.target.value)} required><option value="" disabled>Сыныпты таңдаңыз</option>{grades.map(g=><option key={g} value={g}>{g}-сынып</option>)}</select></label><label htmlFor="spring-letter">Сынып әрпі <small>Міндетті емес</small><input id="spring-letter" name="classSuffix" value={classSuffix} onChange={e=>setClassSuffix(e.target.value)} maxLength={3} placeholder="А, Ә, Б…"/></label></div>
-      <label htmlFor="spring-team">Команда атауы <small>Міндетті емес</small><input id="spring-team" name="team" value={team} onChange={e=>setTeam(e.target.value)} maxLength={80} placeholder="Командаң болса, атауын жаз"/></label>
       <div className="spring-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
       <p className="spring-privacy">Мәліметтеріңізді турнир ұйымдастырушысы ғана көреді.</p>
       {error&&<p className="spring-error" role="alert">{error}</p>}
@@ -67,11 +66,11 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
     </section>
     <div className="spring-side">
      <section className="spring-info-card"><span className="spring-kicker">ҚАТЫСУШЫЛАР</span><h2>{loaded?<><strong>{total}</strong> оқушы тіркелді</>:'Тіркелу мәліметтері'}</h2><div className="spring-counts">{grades.map(g=><div key={g}><span>{g}-сынып</span><b>{loaded?summary.counts.find(r=>r.grade===g)?.count||0:'—'}</b></div>)}</div></section>
-     <section className="spring-info-card"><Trophy className="spring-gold" size={30}/><h2>Маусым туралы</h2><p>Турнирге 7, 8, 9 және 10-сынып оқушылары тіркеле алады. Командасы әлі жоқ оқушы жеке өтінім қалдыра алады.</p><p>Өтетін күндер, командалар және матч кестесі кейін жарияланады.</p></section>
+     <section className="spring-info-card"><Trophy className="spring-gold" size={30}/><h2>Маусым туралы</h2><p>Турнирге 7, 8, 9 және 10-сынып оқушылары тіркеле алады. Әр оқушы жеке өтінім қалдырады.</p><p>Өтетін күндер, командалар және матч кестесі кейін жарияланады.</p></section>
      <button className="spring-archive" onClick={()=>changeSeason('autumn')}><span>КҮЗГІ МАУСЫМ · 2026<b>Өткен маусымның нәтижелері</b></span><Trophy size={24}/></button>
     </div>
    </div>
-   {canEdit&&<section className="spring-admin spring-form-card"><div className="spring-admin-head"><div><span className="spring-kicker">ҰЙЫМДАСТЫРУШЫҒА</span><h2>Тіркелген оқушылар</h2></div><div><button onClick={refresh}><RefreshCw size={17}/> Жаңарту</button><button onClick={exportCSV} disabled={!loaded}><Download size={17}/> Excel үшін CSV</button></div></div><label className="spring-filter">Сынып бойынша сүзу<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Барлық сынып</option>{grades.map(g=><option key={g} value={g}>{g}-сынып</option>)}</select></label><div className="table-wrap"><table><thead><tr><th>Аты-жөні</th><th>Сыныбы</th><th>Команда</th><th>Тіркелген күні</th></tr></thead><tbody>{registrations.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.grade}{r.classSuffix}</td><td>{r.team||'Жеке қатысушы'}</td><td>{new Date(r.createdAt).toLocaleDateString('kk-KZ',{timeZone:'Asia/Qyzylorda'})}</td></tr>)}</tbody></table></div>{loaded&&!registrations.length&&<p>Әзірге осы сынып бойынша өтінім жоқ.</p>}</section>}
+   {canEdit&&<section className="spring-admin spring-form-card"><div className="spring-admin-head"><div><span className="spring-kicker">ҰЙЫМДАСТЫРУШЫҒА</span><h2>Тіркелген оқушылар</h2></div><div><button onClick={refresh}><RefreshCw size={17}/> Жаңарту</button><button onClick={exportCSV} disabled={!loaded}><Download size={17}/> Excel үшін CSV</button></div></div><label className="spring-filter">Сынып бойынша сүзу<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Барлық сынып</option>{grades.map(g=><option key={g} value={g}>{g}-сынып</option>)}</select></label><div className="table-wrap"><table><thead><tr><th>Аты-жөні</th><th>Сыныбы</th><th>Тіркелген күні</th></tr></thead><tbody>{registrations.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.grade}{r.classSuffix}</td><td>{new Date(r.createdAt).toLocaleDateString('kk-KZ',{timeZone:'Asia/Qyzylorda'})}</td></tr>)}</tbody></table></div>{loaded&&!registrations.length&&<p>Әзірге осы сынып бойынша өтінім жоқ.</p>}</section>}
    <div className="spring-footer"><b>DARYN <span>CUP</span></b><span>Бір алаң. Бір мақсат. Бір жеңіс.</span>{canEdit?<form action="/api/auth/logout" method="post"><button>Шығу</button></form>:<a href="/login">Ұйымдастырушының кіруі</a>}</div>
   </div>}
  </>;
