@@ -20,7 +20,8 @@ export async function handleRegistrations(request:Request,env:RegistrationEnv):P
  if(request.method==='GET'){
   const counts=await env.DB.prepare('SELECT grade, COUNT(*) AS count FROM registrations WHERE season=? GROUP BY grade ORDER BY grade').bind(SPRING_SEASON).all<{grade:number,count:number}>();
   const canEdit=await validSession(request.headers.get('cookie'),env.ADMIN_PASSWORD);
-  const registrations=canEdit?(await env.DB.prepare('SELECT id,name,grade,class_suffix AS classSuffix,created_at AS createdAt FROM registrations WHERE season=? ORDER BY grade,class_suffix,name').bind(SPRING_SEASON).all()).results:undefined;
+  const fields=canEdit?'id,name,grade,class_suffix AS classSuffix,created_at AS createdAt':'name,grade,class_suffix AS classSuffix';
+  const registrations=(await env.DB.prepare(`SELECT ${fields} FROM registrations WHERE season=? ORDER BY grade,class_suffix,name`).bind(SPRING_SEASON).all()).results;
   return json({counts:counts.results,registrations});
  }
  if(!sameOrigin(request))return json({error:'Сұрау көзі жарамсыз.'},403);

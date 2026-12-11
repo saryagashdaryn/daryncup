@@ -4,7 +4,7 @@ import {useCallback,useEffect,useState,type FormEvent} from 'react';
 import {Trophy,CheckCircle2,Users,Leaf,Download,RefreshCw} from 'lucide-react';
 import Dashboard from './dashboard';
 
-type Registration={id:string,name:string,grade:number,classSuffix:string,createdAt:string};
+type Registration={id?:string,name:string,grade:number,classSuffix:string,createdAt?:string};
 type Summary={counts:{grade:number,count:number}[],registrations?:Registration[]};
 const grades=[7,8,9,10];
 export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
@@ -19,7 +19,7 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
   try{const r=await fetch('/api/registrations',{cache:'no-store'});if(!r.ok)throw Error();const x=await r.json() as Summary;setSummary(x);setLoaded(true)}
   catch{setLoadError('Тіркелу қызметіне қосылу мүмкін болмады. Қайта жүктеп көріңіз.');setLoaded(false)}
  },[]);
- useEffect(()=>{void refresh()},[refresh]);
+ useEffect(()=>{const initial=setTimeout(()=>void refresh(),0);const timer=setInterval(()=>void refresh(),30000);return()=>{clearTimeout(initial);clearInterval(timer)}},[refresh]);
  function changeSeason(next:string){history.pushState(null,'','?season='+next);setSeason(next);window.scrollTo(0,0)}
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setSending(true);setError('');
@@ -58,19 +58,19 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
       <label htmlFor="spring-name">Оқушының аты-жөні<input id="spring-name" name="name" autoComplete="name" value={name} onChange={e=>setName(e.target.value)} required minLength={3} maxLength={100} placeholder="Тегі мен аты"/></label>
       <div className="spring-form-row"><label htmlFor="spring-grade">Сыныбы<select id="spring-grade" name="grade" value={grade} onChange={e=>setGrade(e.target.value)} required><option value="" disabled>Сыныпты таңдаңыз</option>{grades.map(g=><option key={g} value={g}>{g}-сынып</option>)}</select></label><label htmlFor="spring-letter">Сынып әрпі <small>Міндетті емес</small><input id="spring-letter" name="classSuffix" value={classSuffix} onChange={e=>setClassSuffix(e.target.value)} maxLength={3} placeholder="А, Ә, Б…"/></label></div>
       <div className="spring-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
-      <p className="spring-privacy">Мәліметтеріңізді турнир ұйымдастырушысы ғана көреді.</p>
+      <p className="spring-privacy">Тіркелгеннен кейін аты-жөніңіз бен сыныбыңыз төмендегі қатысушылар тізімінде бәріне көрінеді.</p>
       {error&&<p className="spring-error" role="alert">{error}</p>}
       <button type="submit" className="spring-cta" disabled={sending||!loaded}>{sending?'Жіберілуде…':'Тіркелу өтінімін жіберу'}<CheckCircle2 size={19}/></button>
      </form>}
      {loadError&&<div className="spring-error" role="alert">{loadError}<button onClick={refresh}><RefreshCw size={16}/> Қайта жүктеу</button></div>}
     </section>
     <div className="spring-side">
-     <section className="spring-info-card"><span className="spring-kicker">ҚАТЫСУШЫЛАР</span><h2>{loaded?<><strong>{total}</strong> оқушы тіркелді</>:'Тіркелу мәліметтері'}</h2><div className="spring-counts">{grades.map(g=><div key={g}><span>{g}-сынып</span><b>{loaded?summary.counts.find(r=>r.grade===g)?.count||0:'—'}</b></div>)}</div></section>
+     <section className="spring-info-card"><span className="spring-kicker">ҚАТЫСУШЫЛАР</span><h2>{loaded?<><strong>{total}</strong> оқушы тіркелді</>:'Тіркелу мәліметтері'}</h2><div className="spring-counts">{grades.map(g=><div key={g}><span>{g}-сынып</span><b>{loaded?summary.counts.find(r=>r.grade===g)?.count||0:'—'}</b></div>)}</div><p><a href="#participants">Тіркелгендер тізімін көру →</a></p></section>
      <section className="spring-info-card"><Trophy className="spring-gold" size={30}/><h2>Маусым туралы</h2><p>Турнирге 7, 8, 9 және 10-сынып оқушылары тіркеле алады. Әр оқушы жеке өтінім қалдырады.</p><p>Өтетін күндер, командалар және матч кестесі кейін жарияланады.</p></section>
      <button className="spring-archive" onClick={()=>changeSeason('autumn')}><span>КҮЗГІ МАУСЫМ · 2026<b>Өткен маусымның нәтижелері</b></span><Trophy size={24}/></button>
     </div>
    </div>
-   {canEdit&&<section className="spring-admin spring-form-card"><div className="spring-admin-head"><div><span className="spring-kicker">ҰЙЫМДАСТЫРУШЫҒА</span><h2>Тіркелген оқушылар</h2></div><div><button onClick={refresh}><RefreshCw size={17}/> Жаңарту</button><button onClick={exportCSV} disabled={!loaded}><Download size={17}/> Excel үшін CSV</button></div></div><label className="spring-filter">Сынып бойынша сүзу<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Барлық сынып</option>{grades.map(g=><option key={g} value={g}>{g}-сынып</option>)}</select></label><div className="table-wrap"><table><thead><tr><th>Аты-жөні</th><th>Сыныбы</th><th>Тіркелген күні</th></tr></thead><tbody>{registrations.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.grade}{r.classSuffix}</td><td>{new Date(r.createdAt).toLocaleDateString('kk-KZ',{timeZone:'Asia/Qyzylorda'})}</td></tr>)}</tbody></table></div>{loaded&&!registrations.length&&<p>Әзірге осы сынып бойынша өтінім жоқ.</p>}</section>}
+   <section id="participants" className="spring-admin spring-form-card" aria-labelledby="participants-title"><div className="spring-admin-head"><div><span className="spring-kicker">ҚАТЫСУШЫЛАР ТІЗІМІ</span><h2 id="participants-title">Тіркелген оқушылар</h2></div><div><button onClick={refresh}><RefreshCw size={17}/> Жаңарту</button>{canEdit&&<button onClick={exportCSV} disabled={!loaded}><Download size={17}/> Excel үшін CSV</button>}</div></div><p>Тізім 30 секунд сайын автоматты жаңарады.</p><label className="spring-filter">Сынып бойынша сүзу<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Барлық сынып</option>{grades.map(g=><option key={g} value={g}>{g}-сынып</option>)}</select></label><div className="table-wrap"><table><thead><tr><th>№</th><th>Аты-жөні</th><th>Сыныбы</th>{canEdit&&<th>Тіркелген күні</th>}</tr></thead><tbody>{registrations.map((r,index)=><tr key={`${r.grade}:${r.classSuffix}:${r.name}`}><td>{index+1}</td><td>{r.name}</td><td>{r.grade}{r.classSuffix}</td>{canEdit&&<td>{r.createdAt?new Date(r.createdAt).toLocaleDateString('kk-KZ',{timeZone:'Asia/Qyzylorda'}):'—'}</td>}</tr>)}</tbody></table></div>{!loaded&&!loadError&&<p role="status">Тізім жүктелуде…</p>}{loadError&&<p className="spring-error" role="alert">{loadError}</p>}{loaded&&!registrations.length&&<p>Әзірге осы сынып бойынша өтінім жоқ.</p>}</section>
    <div className="spring-footer"><b>DARYN <span>CUP</span></b><span>Бір алаң. Бір мақсат. Бір жеңіс.</span>{canEdit?<form action="/api/auth/logout" method="post"><button>Шығу</button></form>:<a href="/login">Ұйымдастырушының кіруі</a>}</div>
   </div>}
  </>;
