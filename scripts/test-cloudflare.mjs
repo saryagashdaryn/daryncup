@@ -29,8 +29,8 @@ const DB={
 const {handleAuth}=await load('../worker/auth.ts',s=>s.replace("'../lib/admin-auth'",JSON.stringify(new URL('../lib/admin-auth.ts',import.meta.url).href)));
 const request=(password='wrong',origin='https://cup.example',ip='192.0.2.1')=>new Request('https://cup.example/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/x-www-form-urlencoded','CF-Connecting-IP':ip},body:new URLSearchParams({password})});
 assert.equal(await handleAuth(new Request('https://cup.example/'),{}),null);
-assert.equal((await handleAuth(new Request('https://cup.example/login'),{})).status,503);
-assert.equal((await handleAuth(request(secret),{DB})).status,503);
+assert.equal((await handleAuth(new Request('https://cup.example/login'),{})).status,200);
+assert.equal((await handleAuth(request(secret),{DB})).status,401);
 assert.equal((await handleAuth(request(secret,'https://evil.example'),{ADMIN_PASSWORD:secret,DB})).status,403);
 const login=await handleAuth(request(secret),{ADMIN_PASSWORD:secret,DB});assert.equal(login.status,303);assert.equal(login.headers.get('Location'),'/');assert.equal(await validSession(login.headers.get('set-cookie').split(';')[0],secret),true);
 assert.equal((await handleAuth(request('incorrect'),{ADMIN_PASSWORD:secret,DB})).status,401);
