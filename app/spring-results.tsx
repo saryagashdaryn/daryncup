@@ -5,7 +5,8 @@ import {SPRING_FIXTURES,initialSpringState,emptySpringResult,springDone,springNa
 type Participant={id?:string,name:string,grade:number,classSuffix:string};
 const tabs=[['matches','Матчтар',CalendarDays],['standings','Ұпай кестесі',Trophy],['scorers','Сұрмергендер',Goal],['bracket','Плей-офф',GitBranch],['teams','Командалар',Users]] as const;
 const days=[...new Set(SPRING_FIXTURES.map(f=>f.date))];
-const shortDate=(date:string)=>new Date(date+'T12:00:00Z').toLocaleDateString('kk-KZ',{day:'numeric',month:'long',timeZone:'Asia/Qyzylorda'});
+const months=['қаңтар','ақпан','наурыз','сәуір','мамыр','маусым','шілде','тамыз','қыркүйек','қазан','қараша','желтоқсан'];
+const shortDate=(date:string)=>`${Number(date.slice(8,10))} ${months[Number(date.slice(5,7))-1]}`;
 const stageName=(f:SpringFixture)=>f.stage==='group'?`${f.group} тобы`:f.stage==='semi'?'Жартылай финал':f.stage==='third'?'III орын үшін':'Финал';
 export default function SpringResults({canEdit,participants}:{canEdit:boolean,participants:Participant[]}){
  const [data,setData]=useState<SpringState>(initialSpringState),[revision,setRevision]=useState(0),[ready,setReady]=useState(false),[loadError,setLoadError]=useState(''),[message,setMessage]=useState(''),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false);
