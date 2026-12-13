@@ -14,7 +14,8 @@
     "db:generate": "drizzle-kit generate",
     "deploy": "node scripts/deploy-cloudflare.mjs",
     "test:cloudflare": "node scripts/test-cloudflare.mjs",
-    "test:registrations": "node scripts/test-registrations.mjs"
+    "test:registrations": "node scripts/test-registrations.mjs",
+    "test:spring": "node scripts/test-spring-league.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

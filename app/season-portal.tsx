@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
 import {Trophy,CheckCircle2,Users,Leaf,Download,RefreshCw,CalendarDays,Clock,ShieldCheck} from 'lucide-react';
 import Dashboard from './dashboard';
+import SpringResults from './spring-results';
 
 type Registration={id?:string,name:string,grade:number,classSuffix:string,createdAt?:string};
 type Summary={counts:{grade:number,count:number}[],registrations?:Registration[]};
@@ -74,11 +75,12 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
   {season==='autumn'?<div className="autumn-season"><div className="autumn-notice">Күзгі маусым · 2026 — аяқталған турнирдің нәтижелері</div><Dashboard canEdit={canEdit}/></div>:<div className="spring-page">
    <div className="spring-intro"><span className="spring-kicker"><Leaf size={16}/> МЕКТЕП ФУТБОЛ ЛИГАСЫ</span><span className="spring-year">2027</span></div>
    <section className="spring-hero">
-    <div className="spring-copy"><div className="spring-live"><i/> КЕЛЕСІ ЖЕҢІС ОСЫНДАН БАСТАЛАДЫ</div><h1>Көктемгі<br/><span>лига.</span></h1><p>2 наурыз – 1 сәуір 2027.<br/>Daryn Cup алаңында өз ойыныңды көрсет.</p><div className="spring-hero-actions"><a href="#registration" className="spring-cta">Маусымға тіркелу <Trophy size={20}/></a><a href="#league-format" className="spring-league-link">Лига туралы ↓</a></div><div className="spring-grades">{grades.map(g=><span key={g}>{g}-сынып</span>)}</div></div>
+    <div className="spring-copy"><div className="spring-live"><i/> КЕЛЕСІ ЖЕҢІС ОСЫНДАН БАСТАЛАДЫ</div><h1>Көктемгі<br/><span>лига.</span></h1><p>2 наурыз – 1 сәуір 2027.<br/>Daryn Cup алаңында өз ойыныңды көрсет.</p><div className="spring-hero-actions"><a href="#registration" className="spring-cta">Маусымға тіркелу <Trophy size={20}/></a><a href="#spring-results" className="spring-league-link">Матчтар мен нәтижелер ↓</a><a href="#league-format" className="spring-league-link">Лига туралы ↓</a></div><div className="spring-grades">{grades.map(g=><span key={g}>{g}-сынып</span>)}</div></div>
     <div className="spring-cup" aria-hidden="true"><div className="spring-cup-ring"/><Trophy strokeWidth={1} size={170}/><b>DARYN CUP</b><span>БІР АЛАҢ. БІР МАҚСАТ.</span></div>
    </section>
    <div className="spring-strip"><span><Users size={20}/> 7–10-сынып оқушылары</span><span><CheckCircle2 size={20}/> Жеке тіркелуге болады</span><span><Trophy size={20}/> Көктемгі жаңа маусым</span></div>
    <SpringLeagueInfo/>
+   <SpringResults canEdit={canEdit} participants={summary.registrations||[]}/>
    <div className="spring-grid">
     <section id="registration" className="spring-form-card">
      <span className="spring-kicker">АЛАҢҒА АЛҒАШҚЫ ҚАДАМ</span><h2>Қатысушыны тіркеу</h2><p>Өзің туралы мәліметті толтыр. Өтінім ұйымдастырушыға жіберіледі.</p>
