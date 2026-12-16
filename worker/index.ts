@@ -6,6 +6,9 @@ export default {
  async fetch(request:Request,env:Cloudflare.Env,ctx:ExecutionContext){
   try{
    const auth=await handleAuth(request,env);if(auth)return auth;
+   if(request.method==='POST'&&new URL(request.url).pathname==='/api/registrations'){
+    return Response.json({error:'Көктемгі лигаға тіркелу жабық.'},{status:403,headers:{'Cache-Control':'no-store'}});
+   }
    const registration=await handleRegistrations(request,env);if(registration)return registration;
    const springResults=await handleSpringResults(request,env);if(springResults)return springResults;
    const response=await handler.fetch(request,env,ctx);

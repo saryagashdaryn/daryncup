@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback,useEffect,useState,type FormEvent} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 import {Trophy,CheckCircle2,Users,Leaf,Download,RefreshCw,CalendarDays,Clock,ShieldCheck} from 'lucide-react';
 import Dashboard from './dashboard';
 import SpringResults from './spring-results';
@@ -29,7 +29,7 @@ function SpringLeagueInfo(){
   </div>
   <div className="spring-league-bottom">
    <div className="spring-league-format"><h3>Жарыс қалай өтеді?</h3><ol><li><b>Топтық кезең.</b> Төрт командадан A және B топтары. Әр команда өз тобында 3 ойын өткізеді.</li><li><b>Жартылай финал — 30 наурыз.</b> Әр топтағы 1 және 2-орын өтеді: A1 — B2, B1 — A2.</li><li><b>Қорытынды — 1 сәуір.</b> 16:30-да III орын үшін ойын, 16:50-де финал. Барлығы 16 матч, 8 ойын күні.</li></ol></div>
-   <div className="spring-league-referee"><ShieldCheck size={28}/><span>БАС ТӨРЕШІ</span><h3>Аманжол Д.</h3><p>7–10-сынып оқушылары жеке тіркеле алады. Команда құрамдары мен топтар тіркеу аяқталғаннан кейін бекітіледі.</p></div>
+   <div className="spring-league-referee"><ShieldCheck size={28}/><span>БАС ТӨРЕШІ</span><h3>Аманжол Д.</h3><p>Көктемгі лигаға тіркелу аяқталды.</p></div>
   </div>
   <details id="league-schedule" className="spring-league-schedule"><summary>Ойын күнтізбесі · 2 наурыз – 1 сәуір 2027</summary><div className="table-wrap"><table><caption>Сейсенбі және бейсенбі күндері бір алаңда екі ойыннан</caption><thead><tr><th scope="col">Күні · 2027</th><th scope="col">1-ойын · 16:30</th><th scope="col">2-ойын · 16:50</th></tr></thead><tbody>{springSchedule.map((match,index)=><tr key={match.date} className={index>=6?'spring-league-playoff':undefined}><th scope="row"><time dateTime={match.date}>{match.label}</time><small>{match.day}</small></th><td>{match.first}</td><td>{match.second}</td></tr>)}</tbody></table></div><p className="spring-league-key">A-1…A-4 және B-1…B-4 — жеребедегі орындар; нақты команда атаулары кейін енгізіледі. A1, A2, B1, B2 — топтық кезең қорытындысындағы орындар.</p></details>
   <p className="spring-league-break"><CalendarDays size={18}/><span><b>22–28 наурыз — каникул үзілісі.</b> Бұл күндері ойын өткізілмейді. Ауа райына байланысты кесте өзгерсе, осы бетте хабарланады.</span></p>
@@ -39,8 +39,7 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
  const [season,setSeason]=useState('spring');
  const [summary,setSummary]=useState<Summary>({counts:[]});
  const [loaded,setLoaded]=useState(false),[loadError,setLoadError]=useState('');
- const [name,setName]=useState(''),[grade,setGrade]=useState(''),[classSuffix,setClassSuffix]=useState('');
- const [sending,setSending]=useState(false),[sent,setSent]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState('all');
+ const [filter,setFilter]=useState('all');
  useEffect(()=>{const sync=()=>setSeason(new URLSearchParams(location.search).get('season')==='autumn'?'autumn':'spring');sync();addEventListener('popstate',sync);return()=>removeEventListener('popstate',sync)},[]);
  const refresh=useCallback(async()=>{
   setLoadError('');
@@ -49,14 +48,6 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
  },[]);
  useEffect(()=>{const initial=setTimeout(()=>void refresh(),0);const timer=setInterval(()=>void refresh(),30000);return()=>{clearTimeout(initial);clearInterval(timer)}},[refresh]);
  function changeSeason(next:string){history.pushState(null,'','?season='+next);setSeason(next);window.scrollTo(0,0)}
- async function submit(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();setSending(true);setError('');
-  const form=new FormData(e.currentTarget);
-  try{
-   const r=await fetch('/api/registrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,grade:Number(grade),classSuffix,website:form.get('website')||''})});
-   const x=await r.json() as {error?:string};if(!r.ok)throw Error(x.error||'Тіркелу сәтсіз аяқталды.');setSent(true);void refresh();
-  }catch(e){setError(e instanceof Error?e.message:'Байланыс үзілді. Қайта жіберіп көріңіз.')}finally{setSending(false)}
- }
  function exportCSV(){
   const cell=(v:unknown)=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';
   const rows=[['Аты-жөні','Сыныбы','Сынып әрпі','Тіркелген уақыты'],...(summary.registrations||[]).map(r=>[r.name,r.grade,r.classSuffix,r.createdAt])];
@@ -69,31 +60,20 @@ export default function SeasonPortal({canEdit=false}:{canEdit?:boolean}){
    <a className="season-wordmark" href="/">DARYN <span>CUP</span></a>
    <div role="group" aria-label="Маусым таңдау">
     <button aria-pressed={season==='autumn'} onClick={()=>changeSeason('autumn')}>Күзгі маусым <small>2026 · аяқталды</small></button>
-    <button aria-pressed={season==='spring'} onClick={()=>changeSeason('spring')}>Көктемгі лига <small>2027 · тіркелу</small></button>
+    <button aria-pressed={season==='spring'} onClick={()=>changeSeason('spring')}>Көктемгі лига <small>2027 · тіркелу жабық</small></button>
    </div>
   </div>
   {season==='autumn'?<div className="autumn-season"><div className="autumn-notice">Күзгі маусым · 2026 — аяқталған турнирдің нәтижелері</div><Dashboard canEdit={canEdit}/></div>:<div className="spring-page">
    <div className="spring-intro"><span className="spring-kicker"><Leaf size={16}/> МЕКТЕП ФУТБОЛ ЛИГАСЫ</span><span className="spring-year">2027</span></div>
    <section className="spring-hero">
-    <div className="spring-copy"><div className="spring-live"><i/> КЕЛЕСІ ЖЕҢІС ОСЫНДАН БАСТАЛАДЫ</div><h1>Көктемгі<br/><span>лига.</span></h1><p>2 наурыз – 1 сәуір 2027.<br/>Daryn Cup алаңында өз ойыныңды көрсет.</p><div className="spring-hero-actions"><a href="#registration" className="spring-cta">Маусымға тіркелу <Trophy size={20}/></a><a href="#spring-results" className="spring-league-link">Матчтар мен нәтижелер ↓</a><a href="#league-format" className="spring-league-link">Лига туралы ↓</a></div><div className="spring-grades">{grades.map(g=><span key={g}>{g}-сынып</span>)}</div></div>
+    <div className="spring-copy"><div className="spring-live"><i/> КЕЛЕСІ ЖЕҢІС ОСЫНДАН БАСТАЛАДЫ</div><h1>Көктемгі<br/><span>лига.</span></h1><p>2 наурыз – 1 сәуір 2027.<br/>Daryn Cup алаңында өз ойыныңды көрсет.</p><div className="spring-hero-actions"><a href="#registration" className="spring-cta">Тіркелу жабық <Trophy size={20}/></a><a href="#spring-results" className="spring-league-link">Матчтар мен нәтижелер ↓</a><a href="#league-format" className="spring-league-link">Лига туралы ↓</a></div><div className="spring-grades">{grades.map(g=><span key={g}>{g}-сынып</span>)}</div></div>
     <div className="spring-cup" aria-hidden="true"><div className="spring-cup-ring"/><Trophy strokeWidth={1} size={170}/><b>DARYN CUP</b><span>БІР АЛАҢ. БІР МАҚСАТ.</span></div>
    </section>
-   <div className="spring-strip"><span><Users size={20}/> 7–10-сынып оқушылары</span><span><CheckCircle2 size={20}/> Жеке тіркелуге болады</span><span><Trophy size={20}/> Көктемгі жаңа маусым</span></div>
+   <div className="spring-strip"><span><Users size={20}/> 7–10-сынып оқушылары</span><span><CheckCircle2 size={20}/> Тіркелу жабық</span><span><Trophy size={20}/> Көктемгі жаңа маусым</span></div>
    <SpringLeagueInfo/>
    <SpringResults canEdit={canEdit} participants={summary.registrations||[]}/>
    <div className="spring-grid">
-    <section id="registration" className="spring-form-card">
-     <span className="spring-kicker">АЛАҢҒА АЛҒАШҚЫ ҚАДАМ</span><h2>Қатысушыны тіркеу</h2><p>Өзің туралы мәліметті толтыр. Өтінім ұйымдастырушыға жіберіледі.</p>
-     {sent?<div className="spring-success" role="status"><CheckCircle2 size={44}/><h3>Сәтті тіркелдіңіз!</h3><p>{name}, өтініміңіз сақталды. Лига кестесі осы беттегі «Ойын күнтізбесі» бөлімінде көрсетілген.</p><button onClick={()=>{setSent(false);setName('');setGrade('');setClassSuffix('')}}>Тағы бір оқушыны тіркеу</button></div>:<form onSubmit={submit}>
-      <label htmlFor="spring-name">Оқушының аты-жөні<input id="spring-name" name="name" autoComplete="name" value={name} onChange={e=>setName(e.target.value)} required minLength={3} maxLength={100} placeholder="Тегі мен аты"/></label>
-      <div className="spring-form-row"><label htmlFor="spring-grade">Сыныбы<select id="spring-grade" name="grade" value={grade} onChange={e=>setGrade(e.target.value)} required><option value="" disabled>Сыныпты таңдаңыз</option>{grades.map(g=><option key={g} value={g}>{g}-сынып</option>)}</select></label><label htmlFor="spring-letter">Сынып әрпі <small>Міндетті емес</small><input id="spring-letter" name="classSuffix" value={classSuffix} onChange={e=>setClassSuffix(e.target.value)} maxLength={3} placeholder="А, Ә, Б…"/></label></div>
-      <div className="spring-honeypot" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
-      <p className="spring-privacy">Тіркелгеннен кейін аты-жөніңіз бен сыныбыңыз төмендегі қатысушылар тізімінде бәріне көрінеді.</p>
-      {error&&<p className="spring-error" role="alert">{error}</p>}
-      <button type="submit" className="spring-cta" disabled={sending||!loaded}>{sending?'Жіберілуде…':'Тіркелу өтінімін жіберу'}<CheckCircle2 size={19}/></button>
-     </form>}
-     {loadError&&<div className="spring-error" role="alert">{loadError}<button onClick={refresh}><RefreshCw size={16}/> Қайта жүктеу</button></div>}
-    </section>
+    <section id="registration" className="spring-form-card"><h2>Тіркелу жабық</h2></section>
     <div className="spring-side">
      <section className="spring-info-card"><span className="spring-kicker">ҚАТЫСУШЫЛАР</span><h2>{loaded?<><strong>{total}</strong> оқушы тіркелді</>:'Тіркелу мәліметтері'}</h2><div className="spring-counts">{grades.map(g=><div key={g}><span>{g}-сынып</span><b>{loaded?summary.counts.find(r=>r.grade===g)?.count||0:'—'}</b></div>)}</div><p><a href="#participants">Тіркелгендер тізімін көру →</a></p></section>
      <section className="spring-info-card"><Trophy className="spring-gold" size={30}/><h2>Лига туралы</h2><p>5×5 газон мини-футболы. 8 команда жоспарланған. Ойындар 2 наурыздан 1 сәуірге дейін, сейсенбі және бейсенбі күндері өтеді.</p><p>Командалар тіркеу аяқталған соң жасақталады. <a href="#league-format">Формат пен ойын күнтізбесін көру →</a></p></section>
