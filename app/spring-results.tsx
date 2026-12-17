@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {Trophy,Goal,Medal,Users,Shield,CalendarDays,RefreshCw,Save,Download,ArrowUpRight,Check,LockKeyhole,Plus,X,GitBranch,ChevronRight,AlertCircle} from 'lucide-react';
 import {SPRING_FIXTURES,initialSpringState,emptySpringResult,springDone,springName,springStandings,springParticipants,springScorers,springQualified,springChampion,springValidation,type SpringState,type SpringResult,type SpringFixture} from '../lib/spring-league';
+import MatchPoster from './spring-match-poster';
 type Participant={id?:string,name:string,grade:number,classSuffix:string};
 const springCrests = new Map([
  ['empire united', 'empire-united'],
@@ -14,10 +15,15 @@ const springCrests = new Map([
  ['fc dildyc', 'fc-dildyc'],
 ]);
 
-function SpringCrest({name, size = 32, fallback = null}: {name: string; size?: number; fallback?: ReactNode}) {
+function crestPath(name: string) {
  const crest = springCrests.get(name.trim().replace(/\s+/g, ' ').toLowerCase());
+ return crest ? `/spring-crests/${crest}.webp` : undefined;
+}
+
+function SpringCrest({name, size = 32, fallback = null}: {name: string; size?: number; fallback?: ReactNode}) {
+ const crest = crestPath(name);
  if (!crest) return fallback;
- return <img src={`/spring-crests/${crest}.webp`} width={size} height={size} alt="" style={{objectFit: 'contain', borderRadius: 4, background: '#fff', flexShrink: 0}}/>;
+ return <img src={crest} width={size} height={size} alt="" style={{objectFit: 'contain', borderRadius: 4, background: '#fff', flexShrink: 0}}/>;
 }
 
 function StandingTeam({name}: {name: string}) {
@@ -27,7 +33,7 @@ function StandingTeam({name}: {name: string}) {
  </span>;
 }
 
-const tabs=[['matches','Матчтар',CalendarDays],['standings','Ұпай кестесі',Trophy],['scorers','Сұрмергендер',Goal],['bracket','Плей-офф',GitBranch],['teams','Командалар',Users]] as const;
+const tabs=[['matches','Матчтар',CalendarDays],['standings','Ұпай кестесі',Trophy],['scorers','Сұрмергендер',Goal],['bracket','Плей-офф',GitBranch],['teams','Командалар',Users],['poster','Instagram',Download]] as const;
 const days=[...new Set(SPRING_FIXTURES.map(f=>f.date))];
 const months=['қаңтар','ақпан','наурыз','сәуір','мамыр','маусым','шілде','тамыз','қыркүйек','қазан','қараша','желтоқсан'];
 const shortDate=(date:string)=>`${Number(date.slice(8,10))} ${months[Number(date.slice(5,7))-1]}`;
@@ -52,7 +58,7 @@ export default function SpringResults({canEdit,participants}:{canEdit:boolean,pa
  function matchCard(f:SpringFixture,compact=false){const m=data.matches.find(m=>m.id===f.id)!,p=resolved[f.id],done=springDone(m),a=springName(data,p.a,f.labelA),b=springName(data,p.b,f.labelB),hasTeams=!!p.a&&!!p.b;return <article key={f.id} className={'sr-match '+(done?'sr-finished ':'')+(f.stage==='final'?'sr-final ':'')+(compact?'sr-compact':'')}>
   <div className="sr-match-meta"><span>{stageName(f)} <i>·</i> №{f.number}</span><span className={'sr-match-state '+(done?'sr-state-done':'')}>{done?<><Check size={12}/> Аяқталды</>:'Жоспарланған'}</span></div>
   <div className="sr-kickoff"><CalendarDays size={13}/>{shortDate(f.date)} <i>·</i> {f.time}</div>
-  <div className="sr-versus"><div>{teamMark(p.a)}<strong>{a}</strong></div><div className="sr-score"><span>{done?m.sa:'—'}</span><i>:</i><span>{done?m.sb:'—'}</span>{done&&m.pa!==null&&<small>ПЕН. {m.pa} : {m.pb}</small>}</div><div>{teamMark(p.b)}<strong>{b}</strong></div></div>
+  <div className="sr-versus"><div><SpringCrest name={a} size={44} fallback={teamMark(p.a)}/><strong>{a}</strong></div><div className="sr-score"><span>{done?m.sa:'—'}</span><i>:</i><span>{done?m.sb:'—'}</span>{done&&m.pa!==null&&<small>ПЕН. {m.pa} : {m.pb}</small>}</div><div><SpringCrest name={b} size={44} fallback={teamMark(p.b)}/><strong>{b}</strong></div></div>
   {!hasTeams&&<p className="sr-pending">Алдыңғы кезең аяқталған соң жұп анықталады</p>}
   {done&&<details className="sr-goal-details"><summary>Гол авторлары мен карточкалар <ChevronRight size={13}/></summary>{data.players.filter(player=>m.goals[player.id]||m.cards[player.id]?.yellow||m.cards[player.id]?.red).map(player=><div key={player.id}><span>{player.name}<small>{springName(data,player.team)}</small></span><b>{m.goals[player.id]?`${m.goals[player.id]} гол `:''}{m.cards[player.id]?.yellow?`🟨 ${m.cards[player.id].yellow} `:''}{m.cards[player.id]?.red?'🟥':''}</b></div>)}{m.sa!+m.sb!>Object.values(m.goals).reduce((s,n)=>s+n,0)&&<p>Кейбір гол авторлары әлі белгіленбеген.</p>}{m.sa===0&&m.sb===0&&<p>Матч голсыз аяқталды.</p>}</details>}
   {canEdit&&<button className="sr-edit-match" disabled={!hasTeams||!ready||saving} onClick={()=>{setMessage('');setEditId(f.id)}}>{done?'Нәтижені түзету':'Есеп енгізу'}<ArrowUpRight size={15}/></button>}
@@ -64,6 +70,7 @@ export default function SpringResults({canEdit,participants}:{canEdit:boolean,pa
   {loadError&&<p className="sr-alert" role="alert"><AlertCircle size={18}/>{loadError}</p>}{message&&<p className={'sr-alert '+(!dirty?'sr-alert-success':'')} role="status">{message}</p>}
   <div className="sr-tabs" role="tablist" aria-label="Көктемгі лига нәтижелері">{tabs.map(([id,label,Icon])=><button key={id} id={'sr-tab-'+id} role="tab" aria-selected={tab===id} tabIndex={tab===id?0:-1} aria-controls={'sr-panel-'+id} onKeyDown={e=>{const index=tabs.findIndex(t=>t[0]===id);const next=e.key==='ArrowRight'?(index+1)%tabs.length:e.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:-1;if(next>=0){e.preventDefault();setTab(tabs[next][0]);document.getElementById('sr-tab-'+tabs[next][0])?.focus()}}} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</div>
   {!ready?<div className="sr-empty" role="status"><RefreshCw size={34}/><h3>Нәтижелер жүктелуде</h3><p>Деректер жүктелген соң матчтар мен кестелер көрінеді.</p></div>:<div role="tabpanel" id={'sr-panel-'+tab} aria-labelledby={'sr-tab-'+tab} className="sr-tab-content">
+   {tab==='poster'&&<MatchPoster data={data} crestPath={crestPath}/>}
    {tab==='matches'&&<><div className="sr-section-heading"><div><span className="sr-eyebrow">ОЙЫН КҮНІ</span><h3>{day==='all'?'Барлық матчтар':shortDate(day)}</h3></div><label className="sr-day-filter"><span>Күнді таңдау</span><select value={day} onChange={e=>setDay(e.target.value)}><option value="all">Барлық 16 матч</option>{days.map(date=><option key={date} value={date}>{shortDate(date)} · {date==='2027-03-30'?'Жартылай финал':date==='2027-04-01'?'Финал күні':'Топтық кезең'}</option>)}</select></label></div><div className="sr-match-grid">{SPRING_FIXTURES.filter(f=>day==='all'||f.date===day).map(f=>matchCard(f))}</div><p className="sr-footnote">Есеп енгізілмеген матч ұпай кестесіне қосылмайды. 22–28 наурыз — каникул үзілісі.</p></>}
    {tab==='standings'&&<><div className="sr-section-heading"><div><span className="sr-eyebrow">ЖЕҢІС — 3 · ТЕҢ ОЙЫН — 1</span><h3>Әр ұпай маңызды.</h3></div><span className="sr-tag">A / B топтары</span></div><div className="sr-group-grid">{(['A','B'] as const).map(group=>{const rows=springStandings(data,group),qualified=springQualified(data,group),complete=rows.every(r=>r.played===3);return <div className="sr-group" key={group}><div className="sr-group-head"><b>{group}</b><div><h4>{group} тобы</h4><span>{complete?'Топтық ойындар аяқталды':'Уақытша ұпай кестесі'}</span></div></div><div className="table-wrap"><table><thead><tr>{['#','Команда','О','Ж','Т','Же','Гол','ГА','Ұпай'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={r.id} className={qualified.includes(r.id)?'sr-qualified':''}><td>{i+1}</td><th scope="row"><StandingTeam name={springName(data,r.id)}/>{qualified.includes(r.id)&&<small>ЖАРТЫЛАЙ ФИНАЛ</small>}</th><td>{r.played}</td><td>{r.wins}</td><td>{r.draws}</td><td>{r.losses}</td><td>{r.gf}:{r.ga}</td><td>{r.gf-r.ga>0?'+':''}{r.gf-r.ga}</td><td><b>{r.points}</b></td></tr>)}</tbody></table></div>{complete&&rows.slice(0,2).some(r=>r.pendingDraw)&&<p className="sr-tie-note">Көрсеткіштер тең. Өту реті ресми жеребеден кейін бекітіледі.</p>}{canEdit&&complete&&(rows.some(r=>r.pendingDraw)||data.drawOrder[group].length>0)&&<div className="sr-draw-order"><b>Тең көрсеткіштер үшін жеребе тәртібі</b><p>Жеребе нақты өткізілгеннен кейін ғана белгілеңіз.</p>{[0,1,2,3].map(i=><label key={i}>{i+1}-кезек<select value={data.drawOrder[group][i]||''} onChange={e=>update(d=>{const order=Array.from({length:4},(_,n)=>d.drawOrder[group][n]||'');order[i]=e.target.value;d.drawOrder[group]=order})}><option value="">Таңдаңыз</option>{data.teams.filter(t=>t.id.startsWith(group.toLowerCase())).map(t=><option key={t.id} value={t.id}>{springName(data,t.id)}</option>)}</select></label>)}<button onClick={()=>update(d=>{d.drawOrder[group]=[]})}>Жеребе тәртібін босату</button></div>}</div>})}</div><p className="sr-footnote">Реті: ұпай → өзара ойын ұпайы, гол айырмасы және голдары → жалпы гол айырмасы → соғылған гол → әділ ойын → жеребе. Әр топтағы алғашқы екі команда жартылай финалға өтеді.</p></>}
    {tab==='scorers'&&<><div className="sr-section-heading"><div><span className="sr-eyebrow">АЛТЫН БУТСА ҮШІН</span><h3>Үздік сұрмергендер</h3></div><Medal className="sr-gold" size={33}/></div>{!scorers.length?<div className="sr-empty"><Goal size={48}/><h4>Алғашқы голды күтеміз</h4><p>Матч есебі мен гол авторлары сақталғанда рейтинг осы жерде пайда болады.</p></div>:<><div className="sr-podium">{scorers.slice(0,3).map((p,i)=><div key={p.id} className={'sr-podium-card sr-place-'+i}><span>{i===0?<Trophy size={26}/>:<Medal size={24}/>}</span><small>{scorers.findIndex(x=>x.total===p.total)+1}-ОРЫН</small><h4>{p.name}</h4><p>{springName(data,p.team)} · {p.grade}{p.classSuffix}</p><b>{p.total}<small>ГОЛ</small></b></div>)}</div><div className="sr-scorer-list">{scorers.map(p=><div key={p.id}><span className="sr-rank">{scorers.findIndex(x=>x.total===p.total)+1}</span>{teamMark(p.team)}<div><b>{p.name}</b><small>{springName(data,p.team)} · {p.grade}{p.classSuffix}</small></div><strong>{p.total}<small>ГОЛ</small></strong></div>)}</div></>}<p className="sr-footnote">Тек аяқталған матчтардың голдары саналады. Пенальти сериясының соққылары сұрмергендер рейтингіне қосылмайды. Гол саны тең ойыншылар бір орынды бөліседі.</p></>}
